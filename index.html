@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>류라이와 사진찍기</title>
+<title>라이언니랑 사진찍기</title>
 <style>
 /*
 VOICE: 친구끼리 노는 동네 즉석사진관, 손글씨처럼 다정하게
@@ -44,7 +44,9 @@ h2{font-size:26px;margin:22px 0 10px;line-height:1.1}
 .stage{position:relative;width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);display:grid;place-items:center;overflow:hidden}
 .vwrap{position:relative;max-width:100%;max-height:100%}
 video{display:block;width:100%;height:100%;transform:scaleX(-1);object-fit:cover}
-.guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);outline:2px dashed rgba(255,255,255,.7);box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.guide canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 16px;border-radius:999px;font-size:18px;white-space:nowrap;pointer-events:none}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(40vw,220px);text-shadow:0 4px 30px rgba(0,0,0,.5);pointer-events:none}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .flash.go{opacity:1;transition:none}
@@ -54,7 +56,9 @@ video{display:block;width:100%;height:100%;transform:scaleX(-1);object-fit:cover
 #s-shoot .btn{border-color:#fff;background:transparent;color:#fff}
 #s-shoot .btn.pri{background:#fff;color:#111}
 /* 고르기 */
-.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.shots{display:grid;gap:18px}
+.slotrow h3{margin:0 0 8px;font-size:21px;font-weight:400}
+.slotrow .cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .shot{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;border:3px solid transparent;padding:0;background:var(--soft)}
 .shot canvas{display:block;width:100%;height:auto}
 .shot.sel{border-color:var(--ink)}
@@ -76,7 +80,7 @@ input[type=range]{width:140px;accent-color:var(--ink)}
 .btn.big{min-height:64px;padding:0 56px;font-size:26px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
-@media(max-width:760px){.deco{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.deco{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.slotrow .cands{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.flash{transition:none}}
 </style>
 </head>
@@ -85,7 +89,7 @@ input[type=range]{width:140px;accent-color:var(--ink)}
 <!-- 0. 처음 화면 -->
 <section class="scr on" id="s-home">
   <div class="home">
-    <h1 class="hero">류라이와<br>사진찍기</h1>
+    <h1 class="hero">라이언니랑<br>사진찍기</h1>
     <button class="btn pri big" id="go">시작하기</button>
   </div>
 </section>
@@ -101,13 +105,14 @@ input[type=range]{width:140px;accent-color:var(--ink)}
 <!-- 2. 촬영 -->
 <section class="scr" id="s-shoot">
   <div class="stage" id="stage">
-    <div class="vwrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="guide" id="guide"></div></div>
+    <div class="vwrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="guide" id="guide"><canvas id="chara"></canvas></div></div>
+    <div class="hint" id="hint"></div>
     <div class="count" id="count"></div>
     <div class="flash" id="flash"></div>
   </div>
   <div class="sbar">
     <div class="thumbs" id="thumbs"></div>
-    <div class="row"><button class="btn" id="stop">그만 찍기</button><button class="btn pri" id="shootBtn" hidden>이어서 찍기</button></div>
+    <div class="row"><button class="btn" id="stop">컷 다시 고르기</button><button class="btn pri" id="shootBtn">촬영 시작</button></div>
   </div>
 </section>
 
@@ -180,24 +185,26 @@ function layoutSvg(L){
   return `<svg viewBox="0 0 ${L.W} ${L.H}"><rect width="${L.W}" height="${L.H}" rx="16" fill="#fff" stroke="#1d1d1f" stroke-width="${L.W/60}"/>${s}</svg>`;
 }
 
-/* 투명한 칸 자동 찾기 */
+/* 사진 칸 찾기: 투명한 부분이 있는 가로줄·세로줄 묶음으로 네모 칸을 찾아요 (캐릭터가 칸을 가려도 칸 하나로 봐요) */
 function findHoles(img){
-  const sc=Math.min(1, 400/Math.max(img.width,img.height)), w=Math.max(1,Math.round(img.width*sc)), h=Math.max(1,Math.round(img.height*sc));
-  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(img,0,0,w,h);
-  const a=x.getImageData(0,0,w,h).data, seen=new Uint8Array(w*h), holes=[];
-  for (let i=0;i<w*h;i++){
-    if (seen[i] || a[i*4+3]>=128) continue;
-    let minx=w,miny=h,maxx=0,maxy=0,n=0; const stack=[i]; seen[i]=1;
-    while (stack.length){
-      const p=stack.pop(), px=p%w, py=(p-px)/w; n++;
-      if(px<minx)minx=px; if(px>maxx)maxx=px; if(py<miny)miny=py; if(py>maxy)maxy=py;
-      for (const q of [px>0?p-1:-1, px<w-1?p+1:-1, py>0?p-w:-1, py<h-1?p+w:-1])
-        if (q>=0 && !seen[q] && a[q*4+3]<128){ seen[q]=1; stack.push(q); }
-    }
-    if (n > w*h*0.01) holes.push({x:(minx-1)/sc, y:(miny-1)/sc, w:(maxx-minx+3)/sc, h:(maxy-miny+3)/sc});
+  const sc=Math.min(1, 1600/Math.max(img.width,img.height)), w=Math.round(img.width*sc), h=Math.round(img.height*sc);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0,w,h);
+  const a=x.getImageData(0,0,w,h).data, rowN=new Uint32Array(h), colN=new Uint32Array(w);
+  for (let y=0;y<h;y++) for (let i=y*w, e=i+w; i<e; i++) if (a[i*4+3]<128){ rowN[y]++; colN[i-y*w]++; }
+  const bands=(arr,len,min)=>{ const out=[]; let st=-1;
+    for (let i=0;i<=len;i++){ const on=i<len && arr[i]>0; if(on&&st<0) st=i; if(!on&&st>=0){ if(i-st>=min) out.push([st,i]); st=-1; } }
+    return out; };
+  const rows=bands(rowN,h,h*0.03), cols=bands(colN,w,w*0.03), holes=[], pad=2;
+  for (const [y0,y1] of rows) for (const [x0,x1] of cols){
+    let n=0; for (let y=y0;y<y1;y+=2) for (let i=y*w+x0;i<y*w+x1;i+=2) if (a[i*4+3]<128) n++;
+    if (n*4 > (y1-y0)*(x1-x0)*0.08) holes.push({x:(x0-pad)/sc, y:(y0-pad)/sc, w:(x1-x0+2*pad)/sc, h:(y1-y0+2*pad)/sc});
   }
-  const tol=img.height*0.03;
-  return holes.sort((p,q)=>Math.abs(p.y-q.y)<tol ? p.x-q.x : p.y-q.y);
+  return holes;
+}
+function cropSlots(L){
+  if (!L.custom || L.crops) return;
+  L.crops = slots(L).map(r=>{ const k=Math.min(1,800/r.w), c=document.createElement('canvas'); c.width=Math.round(r.w*k); c.height=Math.round(r.h*k);
+    c.getContext('2d').drawImage(L.img,r.x,r.y,r.w,r.h,0,0,c.width,c.height); return c; });
 }
 function loadImg(src){ return new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=src; }); }
 async function addFrame(src, name){
@@ -239,7 +246,7 @@ async function openCam(){
 function fitStage(){
   const s=$('stage'), vw=video.videoWidth||4, vh=video.videoHeight||3, k=Math.min(s.clientWidth/vw, s.clientHeight/vh);
   const W=vw*k, H=vh*k, v=$('vwrap'); v.style.width=W+'px'; v.style.height=H+'px';
-  const r=slots(st.layout)[0], ar=r.w/r.h, gw=Math.min(W, H*ar), g=$('guide'); g.style.width=gw+'px'; g.style.height=gw/ar+'px';
+  showChara(st.shots.length);
 }
 addEventListener('resize', ()=>{ if ($('s-shoot').classList.contains('on')) fitStage(); });
 function grab(maxW){
@@ -251,15 +258,29 @@ let actx; function beep(f,d,v=.15){ try{ actx=actx||new (window.AudioContext||wi
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 function renderThumbs(){ $('thumbs').innerHTML=''; for (let i=0;i<st.count;i++){ const s=st.shots[i]; $('thumbs').append(s?s.thumb:document.createElement('i')); } }
 
+const slotOf = i => i % slots(st.layout).length;
+function showChara(i){
+  const L=st.layout, cv=$('chara'), x=cv.getContext('2d'), j=slotOf(Math.min(i,st.count-1));
+  const v=$('vwrap'), W=v.clientWidth, H=v.clientHeight, r=slots(L)[j], ar=r.w/r.h, gw=Math.min(W,H*ar), g=$('guide');
+  g.style.width=gw+'px'; g.style.height=gw/ar+'px';
+  if (!L.crops){ cv.width=1; cv.height=1; x.clearRect(0,0,1,1); return; }
+  const src=L.crops[j]; cv.width=src.width; cv.height=src.height; x.drawImage(src,0,0);
+}
+function setHint(){
+  const n=slots(st.layout).length, i=st.shots.length;
+  $('hint').textContent = st.running ? `${Math.min(i+1,st.count)} / ${st.count}장 · ${slotOf(Math.min(i,st.count-1))+1}번 컷` :
+    i ? `${i}장 찍었어요 · 이어서 찍을 수 있어요` : '화면을 맞추고 촬영 시작을 눌러요';
+}
 async function startShoot(){
-  st.count=Math.max(SHOTS, slots(st.layout).length); st.shots=[]; renderThumbs();
-  show('s-shoot'); $('shootBtn').hidden=true;
+  st.count=Math.max(SHOTS, slots(st.layout).length); st.shots=[]; cropSlots(st.layout); renderThumbs();
+  show('s-shoot'); $('shootBtn').hidden=true; $('hint').textContent='카메라 켜는 중…';
   if (!st.stream && !(await openCam())) { show('s-setup'); return; }
-  fitStage(); await wait(600); shoot();
+  fitStage(); setHint(); $('shootBtn').textContent='촬영 시작'; $('shootBtn').hidden=false;
 }
 async function shoot(){
   if (st.running) return; st.running=true; $('shootBtn').hidden=true; actx&&actx.resume&&actx.resume();
   while (st.running && st.shots.length<st.count){
+    showChara(st.shots.length); setHint();
     const anim=[]; let rec;
     for (let n=st.timer;n>0 && st.running;n--){
       $('count').textContent=n; beep(n===1?880:660,.12);
@@ -276,30 +297,44 @@ async function shoot(){
   }
   const done=st.running; st.running=false;
   if (done && st.shots.length>=st.count) toPick();
-  else { $('shootBtn').hidden=false; }
+  else { setHint(); showChara(st.shots.length); $('shootBtn').textContent='이어서 찍기'; $('shootBtn').hidden=false; }
 }
 $('shootBtn').onclick = shoot;
-$('stop').onclick = () => {
-  if (st.running){ st.running=false; return; }
-  if (st.shots.length>=slots(st.layout).length) toPick();
-  else { stopCam(); show('s-setup'); }
-};
+$('stop').onclick = () => { st.running=false; stopCam(); show('s-setup'); };
 function stopCam(){ if (st.stream){ st.stream.getTracks().forEach(t=>t.stop()); st.stream=null; } }
 
 /* 3. 고르기 */
-function toPick(){ stopCam(); st.sel=[]; show('s-pick'); renderPick(); }
+function toPick(){
+  stopCam(); const n=slots(st.layout).length;
+  st.sel=[...Array(n).keys()].map(j=>st.shots.findIndex((_,i)=>slotOf(i)===j));
+  show('s-pick'); renderPick();
+}
+function candImg(i,j){
+  const L=st.layout, r=slots(L)[j], k=Math.min(1,320/r.w), c=document.createElement('canvas');
+  c.width=Math.round(r.w*k); c.height=Math.round(r.h*k); const x=c.getContext('2d');
+  drawCover(x, st.shots[i].full, {x:0,y:0,w:c.width,h:c.height});
+  if (L.crops) x.drawImage(L.crops[j],0,0,c.width,c.height);
+  return c;
+}
 function renderPick(){
-  const need=slots(st.layout).length;
-  $('pickInfo').textContent=`마음에 드는 컷을 순서대로 ${need}장 골라요. (${st.sel.length}/${need})`;
+  const n=slots(st.layout).length;
+  $('pickInfo').textContent=`컷마다 마음에 드는 사진을 하나씩 골라요. (총 ${n}컷)`;
   $('shots').innerHTML='';
-  st.shots.forEach((s,i)=>{
-    const b=document.createElement('button'), k=st.sel.indexOf(i); b.className='shot'+(k>=0?' sel':'');
-    b.setAttribute('aria-label',`${i+1}번 사진`); b.append(s.full);
-    if (k>=0){ const n=document.createElement('b'); n.textContent=k+1; b.append(n); }
-    b.onclick=()=>{ if(k>=0) st.sel.splice(k,1); else if(st.sel.length<need) st.sel.push(i); else toast(`${need}장까지 고를 수 있어요`); renderPick(); };
-    $('shots').append(b);
-  });
-  $('toDeco').disabled = st.sel.length!==need;
+  for (let j=0;j<n;j++){
+    const row=document.createElement('div'); row.className='slotrow';
+    const h=document.createElement('h3'); h.textContent=`${j+1}번 컷`; row.append(h);
+    const g=document.createElement('div'); g.className='cands';
+    st.shots.forEach((s,i)=>{
+      if (slotOf(i)!==j) return;
+      const b=document.createElement('button'); b.className='shot'+(st.sel[j]===i?' sel':'');
+      b.setAttribute('aria-label',`${j+1}번 컷 후보 ${i+1}`); b.append(candImg(i,j));
+      if (st.sel[j]===i){ const m=document.createElement('b'); m.textContent='✓'; b.append(m); }
+      b.onclick=()=>{ st.sel[j]=i; renderPick(); };
+      g.append(b);
+    });
+    row.append(g); $('shots').append(row);
+  }
+  $('toDeco').disabled = st.sel.some(i=>i<0);
 }
 $('retake').onclick = startShoot;
 $('toDeco').onclick = () => { show('s-deco'); st.strokes=[]; st.color = st.layout.custom ? '#ffffff' : st.color; $('cap').value = st.layout.custom ? '' : $('cap').value; if (st.layout.custom) $('date').checked=false; setupDeco(); };
