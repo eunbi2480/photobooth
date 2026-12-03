@@ -41,16 +41,23 @@ h2{font-size:26px;margin:22px 0 10px;line-height:1.1}
 .bar{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 30%);padding:22px 0 6px;margin-top:18px}
 /* 촬영 */
 #s-shoot{max-width:none;padding:0;background:#111;color:#fff;min-height:100vh}
-.stage{position:relative;width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);display:grid;place-items:center;overflow:hidden}
+.stage{position:relative;width:100%;height:calc(100vh - 230px);height:calc(100dvh - 230px);display:grid;place-items:center;overflow:hidden}
 .vwrap{position:relative;max-width:100%;max-height:100%}
 video{display:block;width:100%;height:100%;transform:scaleX(-1);object-fit:cover}
+video.beauty{filter:brightness(1.05) contrast(.96) saturate(1.06)}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fxbar{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px}
+.fxb{flex:none;width:60px;height:60px;border-radius:16px;border:2px solid #444;background:#222;display:grid;place-items:center;cursor:pointer;padding:6px;color:#fff;font-size:15px;line-height:1.1}
+.fxb img{max-width:100%;max-height:100%;image-rendering:auto}
+.fxb img.px{image-rendering:pixelated}
+.fxb.sel{border-color:#f5c242;background:#3a3320}
 .guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);outline:2px dashed rgba(255,255,255,.7);box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
 .guide canvas{position:absolute;inset:0;width:100%;height:100%}
 .hint{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 16px;border-radius:999px;font-size:18px;white-space:nowrap;pointer-events:none}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-size:min(40vw,220px);text-shadow:0 4px 30px rgba(0,0,0,.5);pointer-events:none}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .flash.go{opacity:1;transition:none}
-.sbar{height:150px;display:flex;flex-direction:column;gap:10px;padding:12px 16px max(12px,env(safe-area-inset-bottom));align-items:center;justify-content:center}
+.sbar{height:230px;display:flex;flex-direction:column;gap:10px;padding:12px 16px max(12px,env(safe-area-inset-bottom));align-items:center;justify-content:center}
 .thumbs{display:flex;gap:6px;overflow-x:auto;max-width:100%}
 .thumbs canvas,.thumbs i{height:48px;width:64px;border-radius:6px;flex:none;object-fit:cover;background:#2a2a2d}
 #s-shoot .btn{border-color:#fff;background:transparent;color:#fff}
@@ -78,6 +85,16 @@ input[type=range]{width:140px;accent-color:var(--ink)}
 .home{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;text-align:center}
 .hero{font-size:clamp(56px,16vw,120px);line-height:1.05;margin:0}
 .btn.big{min-height:64px;padding:0 56px;font-size:26px}
+.skel{position:relative;overflow:hidden;background:#ececef;border-radius:10px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:shim 1.3s infinite}
+.skel.dk{background:#2a2a2e}.skel.dk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+@keyframes shim{to{transform:translateX(100%)}}
+.card.sk{cursor:default}.card.sk .pv{height:120px}
+.ln{display:block;height:16px;width:60%;margin:4px auto 0}.ln.s{width:35%;height:12px}
+#camSkel{position:absolute;width:min(92%,calc((100dvh - 260px)*4/3));aspect-ratio:4/3;border-radius:12px}
+.fxb.skel>*{opacity:.25}
+.pwrap.skel{border-radius:8px}
+@media(prefers-reduced-motion:reduce){.skel::after{animation:none}}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 @media(max-width:760px){.deco{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.slotrow .cands{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -98,19 +115,27 @@ input[type=range]{width:140px;accent-color:var(--ink)}
 <section class="scr" id="s-setup">
   <h1 style="font-size:40px">컷 선택</h1>
   <p class="lead">프레임을 누르면 바로 카메라가 켜지고 8장을 자동으로 찍어요.</p>
-  <div class="cards" id="layouts"></div>
+  <div class="cards" id="layouts"><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div><div class="card sk" aria-hidden="true"><div class="pv skel"></div><span class="skel ln"></span><span class="skel ln s"></span></div></div>
   <div class="bar"><button class="btn" id="home1">← 처음으로</button></div>
 </section>
 
 <!-- 2. 촬영 -->
 <section class="scr" id="s-shoot">
   <div class="stage" id="stage">
-    <div class="vwrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="guide" id="guide"><canvas id="chara"></canvas></div></div>
+    <div class="vwrap" id="vwrap"><video id="video" class="beauty" playsinline muted autoplay></video><canvas id="fx"></canvas><div class="guide" id="guide"><canvas id="chara"></canvas></div></div>
     <div class="hint" id="hint"></div>
+    <div class="skel dk" id="camSkel" hidden></div>
     <div class="count" id="count"></div>
     <div class="flash" id="flash"></div>
   </div>
   <div class="sbar">
+    <div class="fxbar" id="fxbar">
+      <button class="fxb" data-fx="none">없음</button>
+      <button class="fxb" data-fx="leaf" aria-label="머리 위 꼭지"><img src="stickers/leaf.png" alt=""></button>
+      <button class="fxb" data-fx="cheek" aria-label="양볼 딸기"><img class="px" src="stickers/pixel-strawberry.png" alt=""></button>
+      <button class="fxb" data-fx="face" aria-label="딸기 얼굴"><img src="stickers/strawberry-face.png" alt=""></button>
+      <button class="fxb" id="beautyBtn" aria-label="보정">보정<br>켜짐</button>
+    </div>
     <div class="thumbs" id="thumbs"></div>
     <div class="row"><button class="btn" id="stop">컷 다시 고르기</button><button class="btn pri" id="shootBtn">촬영 시작</button></div>
   </div>
@@ -167,7 +192,7 @@ const COLORS = ['#ffffff','#1d1d1f','#f6c9d4','#bfe0f5','#f7e3a1','#cdebd8','#d9
 const PENS = ['#1d1d1f','#ffffff','#ff5a8a','#f5c242','#3b82f6','#22c55e'];
 const FILTERS = [['원본','none'],['뽀얗게','brightness(1.08) contrast(.92) saturate(1.05)'],['쨍하게','contrast(1.15) saturate(1.35)'],['흑백','grayscale(1) contrast(1.12)'],['빈티지','sepia(.4) contrast(1.05) saturate(.85) brightness(1.03)']];
 const $ = id => document.getElementById(id);
-const st = {layout:LAYOUTS[0], frames:[], count:8, timer:3, shots:[], sel:[], color:COLORS[0], filter:'none', pen:PENS[0], strokes:[], stream:null, running:false};
+const st = {fx:'leaf', beauty:true, layout:LAYOUTS[0], frames:[], count:8, timer:3, shots:[], sel:[], color:COLORS[0], filter:'none', pen:PENS[0], strokes:[], stream:null, running:false};
 const canFilter = 'filter' in CanvasRenderingContext2D.prototype;
 
 const show = id => { document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on', s.id===id)); scrollTo(0,0); };
@@ -252,8 +277,68 @@ addEventListener('resize', ()=>{ if ($('s-shoot').classList.contains('on')) fitS
 function grab(maxW){
   const vw=video.videoWidth, vh=video.videoHeight, k=Math.min(1,maxW/vw), c=document.createElement('canvas');
   c.width=Math.round(vw*k); c.height=Math.round(vh*k); const x=c.getContext('2d');
-  x.translate(c.width,0); x.scale(-1,1); x.drawImage(video,0,0,c.width,c.height); return c;
+  x.save(); x.translate(c.width,0); x.scale(-1,1);
+  if (st.beauty && canFilter){
+    x.filter='brightness(1.05) contrast(.96) saturate(1.06)'; x.drawImage(video,0,0,c.width,c.height);
+    x.globalAlpha=.2; x.filter=`blur(${Math.max(1,c.width/400)}px) brightness(1.06)`; x.drawImage(video,0,0,c.width,c.height);
+  } else x.drawImage(video,0,0,c.width,c.height);
+  x.restore(); drawFX(x,c.width,c.height); return c;
 }
+
+/* 얼굴 스티커 (MediaPipe 얼굴 인식) */
+const MODEL_URL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const STK={}; for (const [k,src] of [['leaf','stickers/leaf.png'],['cheek','stickers/pixel-strawberry.png'],['face','stickers/strawberry-face.png']]){ const i=new Image(); i.src=src; STK[k]=i; }
+let fl=null, flLoad=null, faces=[], lastT=-1, raf=0;
+function initFace(){
+  if (fl||flLoad) return flLoad;
+  setTimeout(renderFxBar);
+  flLoad=(async()=>{
+    const {FaceLandmarker, FilesetResolver}=await import('./lib/mediapipe/vision_bundle.mjs');
+    const fs=await FilesetResolver.forVisionTasks(new URL('lib/mediapipe/wasm',location.href).href);
+    const opt=d=>({baseOptions:{modelAssetPath:MODEL_URL, delegate:d}, runningMode:'VIDEO', numFaces:4});
+    try{ fl=await FaceLandmarker.createFromOptions(fs,opt('GPU')); }catch(e){ fl=await FaceLandmarker.createFromOptions(fs,opt('CPU')); }
+    if (st.running===false) setHint(); renderFxBar();
+  })().catch(e=>{ console.error(e); flLoad=null; renderFxBar(); toast('스티커(얼굴 인식)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  return flLoad;
+}
+function tick(){
+  raf=requestAnimationFrame(tick);
+  if (fl && st.fx!=='none' && video.readyState>=2 && video.currentTime!==lastT){
+    lastT=video.currentTime;
+    try{ faces=fl.detectForVideo(video, performance.now()).faceLandmarks||[]; }catch(e){ faces=[]; }
+  }
+  const cv=$('fx'), r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1);
+  if (cv.width!==Math.round(r.width*d)){ cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); }
+  const x=cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); drawFX(x,cv.width,cv.height);
+}
+function drawFX(x,w,h){
+  if (st.fx==='none' || !fl) return;
+  const img=STK[st.fx]; if (!img.complete || !img.naturalWidth) return;
+  for (const f of faces){
+    const P=i=>[(1-f[i].x)*w, f[i].y*h], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const top=P(10), chin=P(152), fw=dist(P(234),P(454)), fh=dist(top,chin), er=P(33), el=P(263);
+    const ang=Math.atan2(er[1]-el[1], er[0]-el[0]), up=[Math.sin(ang),-Math.cos(ang)];
+    const put=(cx,cy,W,ax,ay)=>{ const H=W*img.naturalHeight/img.naturalWidth; x.save(); x.translate(cx,cy); x.rotate(ang); x.drawImage(img,-ax*W,-ay*H,W,H); x.restore(); };
+    if (st.fx==='leaf'){
+      put(top[0]+up[0]*fh*0.42, top[1]+up[1]*fh*0.42, fw*1.15, .5, .62);
+    } else if (st.fx==='cheek'){
+      x.imageSmoothingEnabled=false;
+      for (const c of [P(50),P(280)]) put(c[0]-up[0]*fh*0.03, c[1]-up[1]*fh*0.03, fw*0.26, .5, .5);
+      x.imageSmoothingEnabled=true;
+    } else if (st.fx==='face'){
+      const holeH=251/464, W=fh*1.3/holeH*img.naturalWidth/img.naturalHeight;
+      put((top[0]+chin[0])/2, (top[1]+chin[1])/2, W, 186/366, 275/464);
+    }
+  }
+}
+function renderFxBar(){
+  $('fxbar').querySelectorAll('[data-fx]').forEach(b=>b.classList.toggle('sel', b.dataset.fx===st.fx));
+  $('fxbar').querySelectorAll('[data-fx]:not([data-fx=none])').forEach(b=>b.classList.toggle('skel', !fl && !!flLoad)); $('fxbar').querySelectorAll('.skel').forEach(b=>b.classList.add('dk'));
+  const bb=$('beautyBtn'); bb.classList.toggle('sel',st.beauty); bb.innerHTML=st.beauty?'보정<br>켜짐':'보정<br>꺼짐';
+  $('video').classList.toggle('beauty',st.beauty);
+}
+$('fxbar').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{ st.fx=b.dataset.fx; if(st.fx!=='none') initFace(); renderFxBar(); if(!st.running) setHint(); });
+$('beautyBtn').onclick=()=>{ st.beauty=!st.beauty; renderFxBar(); };
 let actx; function beep(f,d,v=.15){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; g.gain.value=v; g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+d); }catch(e){} }
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 function renderThumbs(){ $('thumbs').innerHTML=''; for (let i=0;i<st.count;i++){ const s=st.shots[i]; $('thumbs').append(s?s.thumb:document.createElement('i')); } }
@@ -269,12 +354,14 @@ function showChara(i){
 function setHint(){
   const n=slots(st.layout).length, i=st.shots.length;
   $('hint').textContent = st.running ? `${Math.min(i+1,st.count)} / ${st.count}장 · ${slotOf(Math.min(i,st.count-1))+1}번 컷` :
-    i ? `${i}장 찍었어요 · 이어서 찍을 수 있어요` : '화면을 맞추고 촬영 시작을 눌러요';
+    i ? `${i}장 찍었어요 · 이어서 찍을 수 있어요` : (st.fx!=='none' && !fl) ? '스티커 준비 중…' : '스티커를 고르고 촬영 시작을 눌러요';
 }
 async function startShoot(){
   st.count=Math.max(SHOTS, slots(st.layout).length); st.shots=[]; cropSlots(st.layout); renderThumbs();
-  show('s-shoot'); $('shootBtn').hidden=true; $('hint').textContent='카메라 켜는 중…';
-  if (!st.stream && !(await openCam())) { show('s-setup'); return; }
+  show('s-shoot'); $('shootBtn').hidden=true; $('hint').textContent='카메라 켜는 중…'; $('vwrap').style.visibility='hidden'; $('camSkel').hidden=false;
+  if (!st.stream && !(await openCam())) { $('camSkel').hidden=true; $('vwrap').style.visibility=''; show('s-setup'); return; }
+  renderFxBar(); if (st.fx!=='none') initFace(); cancelAnimationFrame(raf); tick();
+  $('camSkel').hidden=true; $('vwrap').style.visibility='';
   fitStage(); setHint(); $('shootBtn').textContent='촬영 시작'; $('shootBtn').hidden=false;
 }
 async function shoot(){
@@ -301,7 +388,7 @@ async function shoot(){
 }
 $('shootBtn').onclick = shoot;
 $('stop').onclick = () => { st.running=false; stopCam(); show('s-setup'); };
-function stopCam(){ if (st.stream){ st.stream.getTracks().forEach(t=>t.stop()); st.stream=null; } }
+function stopCam(){ cancelAnimationFrame(raf); faces=[]; if (st.stream){ st.stream.getTracks().forEach(t=>t.stop()); st.stream=null; } }
 
 /* 3. 고르기 */
 function toPick(){
@@ -381,6 +468,7 @@ function chips(el, list, cur, label, set){
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(list[+b.dataset.i][1]); chips(el,list,list[+b.dataset.i][1],label,set); redraw(); });
 }
 async function setupDeco(){
+  $('pwrap').classList.add('skel'); out.style.visibility='hidden';
   const L=st.layout; out.width=ink.width=L.W; out.height=ink.height=L.H;
   $('gColor').style.display = L.custom ? 'none' : '';
   $('gFilter').style.display = canFilter ? '' : 'none';
@@ -389,7 +477,7 @@ async function setupDeco(){
   chips($('pens'), PENS.map(c=>[c,c]), st.pen, false, v=>st.pen=v);
   sizePreview();
   try{ await document.fonts.load('40px LeeSeoyun'); }catch(e){}
-  redraw();
+  redraw(); $('pwrap').classList.remove('skel'); out.style.visibility='';
 }
 $('cap').oninput=$('date').onchange=redraw;
 $('pen').onclick=()=>{ const on=ink.classList.toggle('on'); $('pen').classList.toggle('sel',on); $('pen').textContent=on?'펜 끄기':'펜 켜기'; };
